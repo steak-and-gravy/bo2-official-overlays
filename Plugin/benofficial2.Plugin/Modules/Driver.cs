@@ -1406,7 +1406,7 @@ namespace benofficial2.Plugin
             {
                 driver.LeagueDivisionName = accent.Division;
 
-                if (_standingsModule?.Settings?.UseLeagueRowAccents == true)
+                if (_standingsModule?.Settings?.UseLeagueRowAccents == true && !string.IsNullOrEmpty(accent.Color))
                 {
                     driver.StandingsRowAccentColor = accent.Color;
                     driver.StandingsRowAccentTextColor = accent.TextColor;

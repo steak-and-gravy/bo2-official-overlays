@@ -102,6 +102,28 @@ namespace benofficial2.Tests
         }
 
         [TestMethod]
+        public void TryResolve_DefaultFallbackKeepsCarClassColors()
+        {
+            var resolver = new LeagueDivisionResolver();
+            resolver.LoadFromJson(@"{
+                ""division_colors"": { ""Default"": ""#112233"" },
+                ""drivers"": [
+                    { ""id"": ""123"", ""name"": ""Known Driver"", ""division"": ""Default"" }
+                ]
+            }");
+
+            Assert.IsTrue(resolver.TryResolve("999", "Unknown Driver", "Default", out LeagueDivisionAccent fallback));
+            Assert.AreEqual("Default", fallback.Division);
+            Assert.AreEqual(string.Empty, fallback.Color);
+            Assert.AreEqual(string.Empty, fallback.TextColor);
+
+            Assert.IsTrue(resolver.TryResolve("123", "Known Driver", "Default", out LeagueDivisionAccent listed));
+            Assert.AreEqual("Default", listed.Division);
+            Assert.AreEqual("#112233", listed.Color);
+            Assert.AreEqual("#FFFFFF", listed.TextColor);
+        }
+
+        [TestMethod]
         public void GetReadableTextColor_IgnoresTrailingAlpha()
         {
             Assert.AreEqual("#FFFFFF", LeagueDivisionResolver.GetReadableTextColor("#11223380"));

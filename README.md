@@ -37,7 +37,7 @@ Save the following as `my-league.json` and replace the example drivers and divis
 
 1. Open **benofficial2** in SimHub and find **Standings Overlay Options**.
 2. Click **Browse...** and select `my-league.json`.
-3. Enable **Use league row colors**, **Show league class position**, or both. Set **Default league class** to choose which division to use for drivers missing from the file.
+3. Enable **Use league row colors**, **Show league class position**, or both. Set **Default league class** to choose which division to use for drivers missing from the file. Choose **Default** to keep their normal iRacing car-class colors.
 
 ## Overview
 
@@ -106,6 +106,8 @@ This overlay shows the nearby drivers **Ahead & Behind** on-track. This includes
 </p>
 
 There's an optional footer (not enabled by default) that shows additional session information typically seen in the Standings header.
+
+In this fork, enable **Show session flag frame** under **Relative Overlay Options** to show a color-coded border and banner for green, yellow, red, blue, white, and checkered flags. The yellow banner uses diagonal stripes for local yellows and full-course cautions. The checkered banner uses a black-and-white checkerboard.
 
 ## Spotter
 

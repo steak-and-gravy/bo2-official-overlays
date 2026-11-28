@@ -170,7 +170,7 @@
                         <ComboBox Width="200" HorizontalAlignment="Left" Margin="0,0,4,10"
                             SelectedValue="{Binding Plugin.Modules[StandingsModule].Settings.DefaultLeagueDivision, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             SelectedValuePath="Tag"
-                            ToolTip="League class to use when a driver is not found in the selected league JSON file.">
+                            ToolTip="League class to use for drivers missing from the selected league JSON file. Default keeps their normal car-class colors.">
                             <ComboBoxItem Content="Pro" Tag="{x:Static local:LeagueDivisionOption.Pro}"/>
                             <ComboBoxItem Content="ProAm" Tag="{x:Static local:LeagueDivisionOption.ProAm}"/>
                             <ComboBoxItem Content="Am" Tag="{x:Static local:LeagueDivisionOption.Am}"/>
@@ -413,6 +413,13 @@
                                 Show footer
                             </styles:SHToggleCheckbox>
                         </StackPanel>
+
+                        <styles:SHToggleCheckbox
+                            ToolTip="Show an iRacing flag banner and border around the Relative overlay when a session flag applies."
+                            HorizontalAlignment="Left" Margin="0,0,4,8"
+                            IsChecked="{Binding Plugin.Modules[RelativeModule].Settings.SessionFlagFrameVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                            Show session flag frame
+                        </styles:SHToggleCheckbox>
 
                         <StackPanel Orientation="Horizontal">
                             <ui:TitledSlider Width="400" Title="Header Opacity (%)" Maximum="100" Minimum="0" Value="{Binding Plugin.Modules[RelativeModule].Settings.HeaderOpacity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />

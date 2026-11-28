@@ -32,6 +32,8 @@ namespace benofficial2.Plugin
 
     public class LeagueDivisionResolver
     {
+        private const string DefaultDivision = "Default";
+
         private readonly Dictionary<string, string> _divisionByUserId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _divisionByUserName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _divisionColors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -145,10 +147,18 @@ namespace benofficial2.Plugin
             }
 
             if (string.IsNullOrEmpty(division))
+            {
                 division = Normalize(defaultDivision);
+                if (division.Length == 0)
+                    return false;
 
-            if (string.IsNullOrEmpty(division))
-                return false;
+                if (string.Equals(division, DefaultDivision, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Keep the division for ranking and retain the car-class colors.
+                    accent = new LeagueDivisionAccent { Division = division };
+                    return true;
+                }
+            }
 
             string color = GetDivisionColor(division);
             accent = new LeagueDivisionAccent
@@ -210,7 +220,7 @@ namespace benofficial2.Plugin
             if (!string.IsNullOrEmpty(division) && _divisionColors.TryGetValue(division, out string color))
                 return color;
 
-            if (_divisionColors.TryGetValue("Default", out string defaultColor))
+            if (_divisionColors.TryGetValue(DefaultDivision, out string defaultColor))
                 return defaultColor;
 
             return "#FFFFFF";
@@ -223,7 +233,7 @@ namespace benofficial2.Plugin
             _divisionColors["ProAm"] = "#FE00FF";
             _divisionColors["Am"] = "#329BE0";
             _divisionColors["Rookie"] = "#C60000";
-            _divisionColors["Default"] = "#C5C5C5";
+            _divisionColors[DefaultDivision] = "#C5C5C5";
         }
 
         private static string NormalizePath(string path)

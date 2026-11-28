@@ -16,6 +16,51 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+function isRelativeOverlayVisible()
+{
+    const hideInReplay = isnull($prop('benofficial2.Relative.HideInReplay'), true);
+    return isGameRunning() && !(hideInReplay && isReplayPlaying());
+}
+
+function getRelativeSessionFlag()
+{
+    if (!isnull($prop('benofficial2.Relative.SessionFlagFrameVisible'), false) || !isRelativeOverlayVisible())
+        return '';
+
+    const flags = Number($prop('GameRawData.Telemetry.SessionFlags'));
+    const localYellow = 0x00000008 | 0x00000100;
+    const fullCourseCaution = 0x00004000 | 0x00008000;
+
+    if (flags & 0x00000010)
+        return 'RED FLAG';
+    if ((flags & (localYellow | fullCourseCaution)) || Number($prop('DataCorePlugin.GameData.Flag_Yellow')) === 1)
+        return 'YELLOW FLAG';
+    if ((flags & 0x00000001) || Number($prop('DataCorePlugin.GameData.Flag_Checkered')) === 1)
+        return 'CHECKERED FLAG';
+    if ((flags & 0x00000002) || Number($prop('DataCorePlugin.GameData.Flag_White')) === 1)
+        return 'WHITE FLAG';
+    if (flags & 0x00000020)
+        return 'BLUE FLAG';
+    if ((flags & 0x00000004) || Number($prop('DataCorePlugin.GameData.Flag_Green')) === 1)
+        return 'GREEN FLAG';
+
+    return '';
+}
+
+function getRelativeSessionFlagColor(flag)
+{
+    switch (flag)
+    {
+        case 'RED FLAG': return '#FFFF635F';
+        case 'YELLOW FLAG': return '#FFFFCC25';
+        case 'CHECKERED FLAG': return '#FFFFFFFF';
+        case 'WHITE FLAG': return '#FFFAFAFA';
+        case 'BLUE FLAG': return '#FF58A9FA';
+        case 'GREEN FLAG': return '#FF52D784';
+        default: return '#00000000';
+    }
+}
+
 function getHighlightedDriverProp(prop)
 {
     const carIdx = $prop('benofficial2.Highlighted.CarIdx')
