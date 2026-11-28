@@ -1,6 +1,44 @@
 # benofficial2's Official Overlays
 *Copyright 2023-2026 benofficial2*
 
+## League features in this fork
+
+This fork adds optional league division colors to the number badges in **Multi-Class Standings** and **Relative**. Multi-Class Standings can also show each driver's position within their league division and iRacing car class. Both options use a local league JSON file and are off by default.
+
+Use this fork's plugin and dashboard files to get these options. The installer linked under [How to Install](#how-to-install) is for the official project.
+
+### Create a league file with BB's League Overlay
+
+1. Open **Settings** in BB's League Overlay and choose **Create New...** from the **Active League** dropdown. Save the file as `my-league.json`. If you already use a local league file, reuse that file. For an official league listed in the app, select it and use **Save Local Copy...**. [BB's League Overlay](https://github.com/steak-and-gravy/league-overlay)
+2. In an iRacing session, right-click each driver in BB's League Overlay and choose their division. The app saves those assignments to the active local JSON file.
+3. To share custom colors with SimHub, put them in `division_colors` in the league JSON, as shown below.
+
+### Create a league file by hand
+
+Save the following as `my-league.json` and replace the example drivers and divisions with your own.
+
+```json
+{
+  "drivers": [
+    { "id": "123456", "name": "Alex Example", "division": "Pro" },
+    { "name": "Jordan Example", "division": "Am" }
+  ],
+  "division_colors": {
+    "Pro": "#E57A00",
+    "Am": "#329BE0"
+  }
+}
+```
+
+- Each driver needs a `division` and either an iRacing customer ID in `id` or their iRacing display name in `name`. The plugin checks the ID first and falls back to the name. Include at least one driver assignment to activate the file.
+- `division_colors` is optional. Use `#RRGGBB` hex colors keyed by division name. The plugin has built-in colors for `Pro`, `ProAm`, `Am`, `Rookie`, and `Default`. Give any custom division its own color here, or it will use the `Default` color.
+
+### Use the file in SimHub
+
+1. Open **benofficial2** in SimHub and find **Standings Overlay Options**.
+2. Click **Browse...** and select `my-league.json`.
+3. Enable **Use league row colors**, **Show league class position**, or both. Set **Default league class** to choose which division to use for drivers missing from the file.
+
 ## Overview
 
 With benofficial2's Official Overlays you get a complete collection of overlays for [iRacing](https://www.iracing.com/). The overlays are made with [SimHub](https://www.simhubdash.com/download-2/), which means they are fully customizable, and are easy on CPU and memory so you get more FPS in-game. 
