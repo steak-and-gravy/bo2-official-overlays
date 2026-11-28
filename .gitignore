@@ -12,6 +12,10 @@ __pycache__/
 # Ignore all VS Code workspace files
 *.code-workspace
 
+# Ignore macOS Finder metadata
+.DS_Store
+Images/.DS_Store
+
 # Ignore VS user file
 *.csproj.user
 

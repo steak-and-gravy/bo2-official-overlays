@@ -118,6 +118,11 @@ namespace benofficial2.Plugin
         public string CarClassName { get; set; } = string.Empty;
         public string CarClassColor { get; set; } = string.Empty;
         public string CarClassTextColor { get; set; } = string.Empty;
+        public string StandingsRowAccentColor { get; set; } = string.Empty;
+        public string StandingsRowAccentTextColor { get; set; } = string.Empty;
+        public string LeagueDivisionName { get; set; } = string.Empty;
+        public int LeaguePositionInClass { get; set; } = 0;
+        public string UserId { get; set; } = string.Empty;
         public double CarClassEstLapTime { get; set; } = 0.0;
         public bool IsPlayer { get; set; } = false;
         public bool IsConnected { get; set; } = false;
@@ -209,6 +214,8 @@ namespace benofficial2.Plugin
         public int TeamIncidentCount { get; set; } = 0;
         public string CarClassColor { get; set; } = string.Empty;
         public string CarClassTextColor { get; set; } = string.Empty;
+        public string StandingsRowAccentColor { get; set; } = string.Empty;
+        public string StandingsRowAccentTextColor { get; set; } = string.Empty;
         public string TireCompound { get; set; } = string.Empty;
         public int PushToPassCount { get; set; } = 0;
         public bool PushToPassActivated { get; set; } = false;
@@ -240,6 +247,8 @@ namespace benofficial2.Plugin
         public int TeamIncidentCount { get; set; } = 0;
         public string CarClassColor { get; set; } = string.Empty;
         public string CarClassTextColor { get; set; } = string.Empty;
+        public string StandingsRowAccentColor { get; set; } = string.Empty;
+        public string StandingsRowAccentTextColor { get; set; } = string.Empty;
         public TimeSpan LastLapTime { get; internal set; } = TimeSpan.Zero;
         public TimeSpan BestLapTime { get; internal set; } = TimeSpan.Zero;
         public string TireCompound { get; set; } = string.Empty;
@@ -286,6 +295,7 @@ namespace benofficial2.Plugin
         // Pre-allocated pool of RaceResult objects to avoid allocations
         private List<RaceResult<Driver>> _raceResultPool = new List<RaceResult<Driver>>(MaxDrivers);
         private int _raceResultPoolIndex = 0;
+        private readonly LeagueDivisionResolver _leagueDivisionResolver = new LeagueDivisionResolver();
 
         public HighlightedDriverSettings HighlightedDriverSettings { get; set; }
 
@@ -331,6 +341,8 @@ namespace benofficial2.Plugin
             plugin.AttachDelegate(name: "Player.TeamIncidentCount", valueProvider: () => PlayerDriver.TeamIncidentCount);
             plugin.AttachDelegate(name: "Player.CarClassColor", valueProvider: () => PlayerDriver.CarClassColor);
             plugin.AttachDelegate(name: "Player.CarClassTextColor", valueProvider: () => PlayerDriver.CarClassTextColor);
+            plugin.AttachDelegate(name: "Player.StandingsRowAccentColor", valueProvider: () => PlayerDriver.StandingsRowAccentColor);
+            plugin.AttachDelegate(name: "Player.StandingsRowAccentTextColor", valueProvider: () => PlayerDriver.StandingsRowAccentTextColor);
             plugin.AttachDelegate(name: "Player.IRating", valueProvider: () => PlayerDriver.IRating);
             plugin.AttachDelegate(name: "Player.iRatingChange", valueProvider: () => PlayerDriver.IRatingChange);
             plugin.AttachDelegate(name: "Player.License", valueProvider: () => PlayerDriver.License);
@@ -366,6 +378,8 @@ namespace benofficial2.Plugin
             plugin.AttachDelegate(name: "Highlighted.TeamIncidentCount", valueProvider: () => HighlightedDriver.TeamIncidentCount);
             plugin.AttachDelegate(name: "Highlighted.CarClassColor", valueProvider: () => HighlightedDriver.CarClassColor);
             plugin.AttachDelegate(name: "Highlighted.CarClassTextColor", valueProvider: () => HighlightedDriver.CarClassTextColor);
+            plugin.AttachDelegate(name: "Highlighted.StandingsRowAccentColor", valueProvider: () => HighlightedDriver.StandingsRowAccentColor);
+            plugin.AttachDelegate(name: "Highlighted.StandingsRowAccentTextColor", valueProvider: () => HighlightedDriver.StandingsRowAccentTextColor);
             plugin.AttachDelegate(name: "Highlighted.LastLapTime", valueProvider: () => HighlightedDriver.LastLapTime);
             plugin.AttachDelegate(name: "Highlighted.BestLapTime", valueProvider: () => HighlightedDriver.BestLapTime);
             plugin.AttachDelegate(name: "Highlighted.TireCompound", valueProvider: () => HighlightedDriver.TireCompound);
@@ -586,6 +600,8 @@ namespace benofficial2.Plugin
                     PlayerDriver.CarBrand = driver.CarBrand;
                     PlayerDriver.CarClassColor = driver.CarClassColor;
                     PlayerDriver.CarClassTextColor = driver.CarClassTextColor;
+                    PlayerDriver.StandingsRowAccentColor = driver.StandingsRowAccentColor;
+                    PlayerDriver.StandingsRowAccentTextColor = driver.StandingsRowAccentTextColor;
                     PlayerDriver.CountryCode = driver.CountryCode;
                     PlayerDriver.SessionFlags = driver.SessionFlags;
                     PlayerDriver.Position = driver.Position;
@@ -629,6 +645,8 @@ namespace benofficial2.Plugin
                         HighlightedDriver.CarName = driver.CarName;
                         HighlightedDriver.CarClassColor = driver.CarClassColor;
                         HighlightedDriver.CarClassTextColor = driver.CarClassTextColor;
+                        HighlightedDriver.StandingsRowAccentColor = driver.StandingsRowAccentColor;
+                        HighlightedDriver.StandingsRowAccentTextColor = driver.StandingsRowAccentTextColor;
                         HighlightedDriver.CountryCode = driver.CountryCode;
                         HighlightedDriver.SessionFlags = driver.SessionFlags;
                         HighlightedDriver.Position = driver.Position;
@@ -770,6 +788,7 @@ namespace benofficial2.Plugin
                 driver.Position = 0;
                 driver.PositionInClass = 0;
                 driver.LivePositionInClass = 0;
+                driver.LeaguePositionInClass = 0;
 
                 // Patch for bug observed in a hosted session where a driver with a qualifying time but did not grid
                 // was shown as P1 in the race's live standings.
@@ -793,6 +812,8 @@ namespace benofficial2.Plugin
             if (drivers == null)
                 return;
 
+            bool standingsRowAccentsLoaded = RefreshStandingsRowAccentSource();
+
             for (int i = 0; i < drivers.Count; i++)
             {
                 RawDataHelper.TryGetValue<int>(drivers, out int carIdx, i, "CarIdx");
@@ -814,6 +835,7 @@ namespace benofficial2.Plugin
                 RawDataHelper.TryGetValue<string>(drivers, out string carClassColor, i, "CarClassColor");
                 RawDataHelper.TryGetValue<string>(drivers, out string licString, i, "LicString");
                 RawDataHelper.TryGetValue<string>(drivers, out string userName, i, "UserName");
+                RawDataHelper.TryGetValue<string>(drivers, out string userId, i, "UserID");
                 RawDataHelper.TryGetValue<string>(drivers, out string teamName, i, "TeamName");
                 RawDataHelper.TryGetValue<int>(drivers, out int carIsPaceCar, i, "CarIsPaceCar");
                 RawDataHelper.TryGetValue<double>(drivers, out double carClassEstLapTime, i, "CarClassEstLapTime");
@@ -862,6 +884,7 @@ namespace benofficial2.Plugin
                 
                 driver.CarNumber = carNumber;
                 driver.Name = userName;
+                driver.UserId = userId;
                 driver.TeamName = teamName;
                 driver.FlairId = flairId;
 
@@ -875,6 +898,7 @@ namespace benofficial2.Plugin
                 driver.CarClassName = carClassShortName;
                 driver.CarClassColor = _carModule.GetCarClassColor(ConvertColorString(carClassColor));
                 driver.CarClassTextColor = _carModule.GetCarClassTextColor(ConvertColorString(carClassColor));
+                SetStandingsRowAccent(driver, standingsRowAccentsLoaded);
                 driver.CarClassEstLapTime = carClassEstLapTime;
                 driver.TeamIncidentCount = teamIncidentCount;
                 driver.IRating = iRating;
@@ -1290,6 +1314,8 @@ namespace benofficial2.Plugin
             PlayerDriver.TeamIncidentCount = 0;
             PlayerDriver.CarClassColor = string.Empty;
             PlayerDriver.CarClassTextColor = string.Empty;
+            PlayerDriver.StandingsRowAccentColor = string.Empty;
+            PlayerDriver.StandingsRowAccentTextColor = string.Empty;
             PlayerDriver.TireCompound = string.Empty;
             PlayerDriver.PushToPassCount = 0;
             PlayerDriver.PushToPassActivated = false;
@@ -1320,6 +1346,8 @@ namespace benofficial2.Plugin
             HighlightedDriver.TeamIncidentCount = 0;
             HighlightedDriver.CarClassColor = string.Empty;
             HighlightedDriver.CarClassTextColor = string.Empty;
+            HighlightedDriver.StandingsRowAccentColor = string.Empty;
+            HighlightedDriver.StandingsRowAccentTextColor = string.Empty;
             HighlightedDriver.LastLapTime = TimeSpan.Zero;
             HighlightedDriver.BestLapTime = TimeSpan.Zero;
             HighlightedDriver.TireCompound = string.Empty;
@@ -1349,6 +1377,41 @@ namespace benofficial2.Plugin
                 return null;
 
             return GetDriver(PlayerDriver.CarIdx);
+        }
+
+        private bool RefreshStandingsRowAccentSource()
+        {
+            if (_standingsModule?.Settings?.UseLeagueRowAccents != true &&
+                _standingsModule?.Settings?.LeaguePositionVisible != true)
+            {
+                _leagueDivisionResolver.Clear();
+                return false;
+            }
+
+            return _leagueDivisionResolver.LoadFromFile(_standingsModule.Settings.LeagueRowAccentsFilePath);
+        }
+
+        private void SetStandingsRowAccent(Driver driver, bool standingsRowAccentsLoaded)
+        {
+            driver.StandingsRowAccentColor = driver.CarClassColor;
+            driver.StandingsRowAccentTextColor = driver.CarClassTextColor;
+            driver.LeagueDivisionName = string.Empty;
+            driver.LeaguePositionInClass = 0;
+
+            if (!standingsRowAccentsLoaded)
+                return;
+
+            string defaultDivision = (_standingsModule?.Settings?.DefaultLeagueDivision ?? LeagueDivisionOption.Default).ToString();
+            if (_leagueDivisionResolver.TryResolve(driver.UserId, driver.Name, defaultDivision, out LeagueDivisionAccent accent))
+            {
+                driver.LeagueDivisionName = accent.Division;
+
+                if (_standingsModule?.Settings?.UseLeagueRowAccents == true)
+                {
+                    driver.StandingsRowAccentColor = accent.Color;
+                    driver.StandingsRowAccentTextColor = accent.TextColor;
+                }
+            }
         }
 
         public static string ConvertColorString(string input)

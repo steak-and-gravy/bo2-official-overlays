@@ -139,6 +139,45 @@
                             Show car class header
                         </styles:SHToggleCheckbox>
 
+                        <styles:SHToggleCheckbox
+                            ToolTip="Use a League Overlay JSON file to color standings row number badges by driver division."
+                            HorizontalAlignment="Left" Margin="0,0,4,8"
+                            IsChecked="{Binding Plugin.Modules[StandingsModule].Settings.UseLeagueRowAccents, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                            Use league row colors
+                        </styles:SHToggleCheckbox>
+
+                        <styles:SHToggleCheckbox
+                            ToolTip="Show each driver's position within their league division and iRacing car class."
+                            HorizontalAlignment="Left" Margin="0,0,4,8"
+                            IsChecked="{Binding Plugin.Modules[StandingsModule].Settings.LeaguePositionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                            Show league class position
+                        </styles:SHToggleCheckbox>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBox
+                                Name="StandingsLeagueFilePathTextBox"
+                                Width="650"
+                                ToolTip="Path to a League Overlay JSON file with drivers and optional division_colors."
+                                Text="{Binding Plugin.Modules[StandingsModule].Settings.LeagueRowAccentsFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button
+                                Content="Browse..."
+                                Margin="8,0,0,0"
+                                Padding="10,2"
+                                Click="StandingsLeagueFileBrowse_Click" />
+                        </StackPanel>
+
+                        <Label Content="Default league class" Margin="0,0,0,0"/>
+                        <ComboBox Width="200" HorizontalAlignment="Left" Margin="0,0,4,10"
+                            SelectedValue="{Binding Plugin.Modules[StandingsModule].Settings.DefaultLeagueDivision, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            SelectedValuePath="Tag"
+                            ToolTip="League class to use when a driver is not found in the selected league JSON file.">
+                            <ComboBoxItem Content="Pro" Tag="{x:Static local:LeagueDivisionOption.Pro}"/>
+                            <ComboBoxItem Content="ProAm" Tag="{x:Static local:LeagueDivisionOption.ProAm}"/>
+                            <ComboBoxItem Content="Am" Tag="{x:Static local:LeagueDivisionOption.Am}"/>
+                            <ComboBoxItem Content="Rookie" Tag="{x:Static local:LeagueDivisionOption.Rookie}"/>
+                            <ComboBoxItem Content="Default" Tag="{x:Static local:LeagueDivisionOption.Default}"/>
+                        </ComboBox>
+
                         <styles:SHToggleCheckbox 
                             ToolTip="Highlight the player row with a bright background color" 
                             HorizontalAlignment="Left" Margin="0,0,4,8"

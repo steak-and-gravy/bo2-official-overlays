@@ -160,5 +160,22 @@ namespace benofficial2.Plugin
                 SetupCoverImagePathTextBox.Text = dialog.FileName;
             }
         }
+
+        private void StandingsLeagueFileBrowse_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Select League JSON File",
+                Filter = "JSON Files (*.json)|*.json|All Files (*.*)|*.*",
+                CheckFileExists = true,
+                CheckPathExists = true,
+                Multiselect = false
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                StandingsLeagueFilePathTextBox.Text = dialog.FileName;
+            }
+        }
     }
 }

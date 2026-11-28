@@ -19,10 +19,15 @@
 function getHighlightedDriverProp(prop)
 {
     const carIdx = $prop('benofficial2.Highlighted.CarIdx')
-    if (carIdx >= 0)
-        return $prop('benofficial2.Highlighted.' + prop)
+    const prefix = carIdx >= 0 ? 'benofficial2.Highlighted.' : 'benofficial2.Player.'
 
-    return $prop('benofficial2.Player.' + prop)
+    if (prop == 'CarClassColor')
+        return isnull($prop(prefix + 'StandingsRowAccentColor'), $prop(prefix + prop))
+
+    if (prop == 'CarClassTextColor')
+        return isnull($prop(prefix + 'StandingsRowAccentTextColor'), $prop(prefix + prop))
+
+    return $prop(prefix + prop)
 }
 
 function getRelativeProp(index, prop)
@@ -143,4 +148,3 @@ function formatIRating(iRating)
     
     return truncateToDecimal(Number(iRating) / 1000, 1) + 'k';
 }
-

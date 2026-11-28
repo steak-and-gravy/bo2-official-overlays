@@ -236,8 +236,8 @@ namespace benofficial2.Plugin
 
                 row.RowVisible = true;
                 row.LivePositionInClass = driver.LivePositionInClass;
-                row.CarClassColor = driver.CarClassColor;
-                row.CarClassTextColor = driver.CarClassTextColor;
+                row.CarClassColor = driver.StandingsRowAccentColor;
+                row.CarClassTextColor = driver.StandingsRowAccentTextColor;
                 row.Number = driver.CarNumber;
                 row.Name = driver.Name;
                 row.CarBrand = driver.CarBrand;

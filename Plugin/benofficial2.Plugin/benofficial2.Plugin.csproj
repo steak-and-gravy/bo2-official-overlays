@@ -111,6 +111,7 @@
     <Compile Include="CarEstTimeCache.cs" />
     <Compile Include="Modules\TrackDataPersistence.cs" />
     <Compile Include="IRatingCalculator.cs" />
+    <Compile Include="LeagueDivisionResolver.cs" />
     <Compile Include="ModuleSetting.cs" />
     <Compile Include="Modules\AirTemperature.cs" />
     <Compile Include="Modules\BlindSpotMonitor.cs" />

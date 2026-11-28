@@ -25,6 +25,15 @@ using System.Linq;
 
 namespace benofficial2.Plugin
 {
+    public enum LeagueDivisionOption
+    {
+        Pro,
+        ProAm,
+        Am,
+        Rookie,
+        Default
+    }
+
     public class StandingsSettings : ModuleSettings
     {
         public int HeaderWidth { get; set; } = 10;
@@ -59,6 +68,10 @@ namespace benofficial2.Plugin
         public bool UsePitStopDuration { get; set; } = false;
         public int AlternateRowBackgroundColor { get; set; } = 15;
         public bool HighlightPlayerRow { get; set; } = true;
+        public bool UseLeagueRowAccents { get; set; } = false;
+        public bool LeaguePositionVisible { get; set; } = false;
+        public LeagueDivisionOption DefaultLeagueDivision { get; set; } = LeagueDivisionOption.Default;
+        public string LeagueRowAccentsFilePath { get; set; } = string.Empty;
         public int HeaderOpacity { get; set; } = 90;
         public int BackgroundOpacity { get; set; } = 60;
 
@@ -73,6 +86,7 @@ namespace benofficial2.Plugin
         public bool IsHighlighted { get; set; } = false;
         public bool Connected { get; set; } = false;
         public int LivePositionInClass { get; set; } = 0;
+        public int LeaguePositionInClass { get; set; } = 0;
         public int PositionChange { get; set; } = 0;
         public string Number { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
@@ -219,6 +233,7 @@ namespace benofficial2.Plugin
             plugin.AttachDelegate(name: $"Standings.MaxRowsPlayerClass", valueProvider: () => Settings.MaxRowsPlayerClass);
             plugin.AttachDelegate(name: $"Standings.MaxRowsOtherClasses", valueProvider: () => Settings.MaxRowsOtherClasses);
             plugin.AttachDelegate(name: $"Standings.PositionChangeVisible", valueProvider: () => Settings.PositionChangeVisible);
+            plugin.AttachDelegate(name: $"Standings.LeaguePositionVisible", valueProvider: () => Settings.LeaguePositionVisible);
             plugin.AttachDelegate(name: $"Standings.CountryFlagVisible", valueProvider: () => Settings.CountryFlagVisible);
             plugin.AttachDelegate(name: $"Standings.CarLogoVisible", valueProvider: () => CarLogoVisible);
             plugin.AttachDelegate(name: $"Standings.SafetyRatingVisible", valueProvider: () => Settings.SafetyRatingVisible);
@@ -260,6 +275,7 @@ namespace benofficial2.Plugin
                     plugin.AttachDelegate(name: $"Standings.Class{carClassIdx:00}.Row{rowIdx:00}.IsHighlighted", valueProvider: () => row.IsHighlighted);
                     plugin.AttachDelegate(name: $"Standings.Class{carClassIdx:00}.Row{rowIdx:00}.Connected", valueProvider: () => row.Connected);
                     plugin.AttachDelegate(name: $"Standings.Class{carClassIdx:00}.Row{rowIdx:00}.LivePositionInClass", valueProvider: () => row.LivePositionInClass);
+                    plugin.AttachDelegate(name: $"Standings.Class{carClassIdx:00}.Row{rowIdx:00}.LeaguePositionInClass", valueProvider: () => row.LeaguePositionInClass);
                     plugin.AttachDelegate(name: $"Standings.Class{carClassIdx:00}.Row{rowIdx:00}.PositionChange", valueProvider: () => row.PositionChange);
                     plugin.AttachDelegate(name: $"Standings.Class{carClassIdx:00}.Row{rowIdx:00}.Number", valueProvider: () => row.Number);
                     plugin.AttachDelegate(name: $"Standings.Class{carClassIdx:00}.Row{rowIdx:00}.Name", valueProvider: () => row.Name);
@@ -441,6 +457,7 @@ namespace benofficial2.Plugin
                         row.IsHighlighted = ((highlightedDriver?.CarIdx ?? -1) == driver.CarIdx);
                         row.Connected = driver.IsConnected;
                         row.LivePositionInClass = driver.LivePositionInClass;
+                        row.LeaguePositionInClass = driver.LeaguePositionInClass;
 
                         if (_sessionModule.Race && driver.QualPositionInClass > 0 && driver.LivePositionInClass > 0)
                         {
@@ -458,8 +475,8 @@ namespace benofficial2.Plugin
                         }
                         row.CarId = driver.CarId;
                         row.CarBrand = driver.CarBrand;
-                        row.CarClassColor = driver.CarClassColor;
-                        row.CarClassTextColor = driver.CarClassTextColor;
+                        row.CarClassColor = driver.StandingsRowAccentColor;
+                        row.CarClassTextColor = driver.StandingsRowAccentTextColor;
                         row.CountryCode = driver.CountryCode;
                         row.InPitLane = driver.InPit;
                         row.Towing = driver.Towing;
@@ -607,6 +624,7 @@ namespace benofficial2.Plugin
             row.IsHighlighted = false;
             row.Connected = false;
             row.LivePositionInClass = 0;
+            row.LeaguePositionInClass = 0;
             row.PositionChange = 0;
             row.Number = string.Empty;
             row.Name = string.Empty;
@@ -814,6 +832,8 @@ namespace benofficial2.Plugin
                         leaderboard.EstLapTime = driver.CarClassEstLapTime;
                     }
                 }
+
+                AssignLeaguePositionsForClass(leaderboard.Drivers);
             }
 
             // Sort the class leaderboards in-place on the estimated lap time (fastest first).
@@ -833,6 +853,24 @@ namespace benofficial2.Plugin
 
             TotalDriverCount = scoredDriversAllClasses.Count;
             TotalSoF = CalculateSof(scoredDriversAllClasses);
+        }
+
+        public static void AssignLeaguePositionsForClass(IEnumerable<Driver> drivers)
+        {
+            var divisionPositions = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (Driver driver in drivers)
+            {
+                driver.LeaguePositionInClass = 0;
+
+                if (driver.LivePositionInClass <= 0 || string.IsNullOrWhiteSpace(driver.LeagueDivisionName))
+                    continue;
+
+                divisionPositions.TryGetValue(driver.LeagueDivisionName, out int position);
+                position++;
+                divisionPositions[driver.LeagueDivisionName] = position;
+                driver.LeaguePositionInClass = position;
+            }
         }
 
         private void UpdateLeaderboardGaps(ref GameData data)
