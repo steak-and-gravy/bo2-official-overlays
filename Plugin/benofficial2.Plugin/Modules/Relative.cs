@@ -131,7 +131,9 @@ namespace benofficial2.Plugin
         private readonly List<Driver> _bufferBehind = new List<Driver>(32);
         private readonly List<Driver> _bufferAhead = new List<Driver>(32);
 
-        private CarEstTimeCache _cachedEstTimes = new CarEstTimeCache();
+        private readonly CarEstTimeCache _cachedEstTimes = new CarEstTimeCache();
+        private PitRejoinModule _pitRejoinModule;
+        internal CarEstTimeCache TimingCache => _cachedEstTimes;
         private string _cachedTrackId = string.Empty;
 
         public override void Init(PluginManager pluginManager, benofficial2 plugin)
@@ -139,6 +141,7 @@ namespace benofficial2.Plugin
             _driverModule = plugin.GetModule<DriverModule>();
             _trackModule = plugin.GetModule<TrackModule>();
             _sessionModule = plugin.GetModule<SessionModule>();
+            _pitRejoinModule = plugin.GetModule<PitRejoinModule>();
 
             Settings = plugin.ReadCommonSettings<RelativeSettings>("RelativeSettings", () => new RelativeSettings());
             plugin.AttachDelegate(name: "Relative.HideInReplay", valueProvider: () => Settings.HideInReplay);
@@ -201,6 +204,8 @@ namespace benofficial2.Plugin
 
         public override void DataUpdate(PluginManager pluginManager, benofficial2 plugin, ref GameData data)
         {
+            if (_sessionModule.State.SessionChanged)
+                _cachedEstTimes.ClearTimingSamples();
             if (data.FrameTime - _lastUpdateTime < _updateInterval) 
                 return;
 
@@ -275,7 +280,7 @@ namespace benofficial2.Plugin
 
         public void UpdateCachedEstTimes(ref GameData data)
         {
-            if (Settings.UseHighPrecisionGaps == false)
+            if (!Settings.UseHighPrecisionGaps && _pitRejoinModule?.Settings?.Enabled != true)
                 return;
 
             if (data.NewData.TrackId != _cachedTrackId)
@@ -293,7 +298,9 @@ namespace benofficial2.Plugin
             {
                 if (driver.IsConnected && driver.TrackPositionPercent > Constants.LapEpsilon && driver.EstTime > Constants.SecondsEpsilon)
                 {
-                    _cachedEstTimes.AddEstTime(driver.CarId, driver.TrackPositionPercent, driver.EstTime, driver.CarClassEstLapTime);
+                    _cachedEstTimes.AddEstTime(driver.CarId, driver.TrackPositionPercent, driver.EstTime, driver.CarClassEstLapTime,
+                        driver.HasTrackTelemetry && !_sessionModule.ReplayPlaying && !driver.InPit && !driver.InPitBox &&
+                        driver.TrackSurface == TrackLoc.OnTrack, _sessionModule.State.SessionTime.TotalSeconds);
                 }
             }
         }

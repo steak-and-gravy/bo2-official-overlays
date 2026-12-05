@@ -109,6 +109,10 @@
     <Compile Include="BroadcastMessage.cs" />
     <Compile Include="Constants.cs" />
     <Compile Include="CarEstTimeCache.cs" />
+    <Compile Include="PitPrediction.cs" />
+    <Compile Include="PitLossTracker.cs" />
+    <Compile Include="PitMapGeometry.cs" />
+    <Compile Include="Modules\PitRejoin.cs" />
     <Compile Include="Modules\TrackDataPersistence.cs" />
     <Compile Include="IRatingCalculator.cs" />
     <Compile Include="LeagueDivisionResolver.cs" />
@@ -172,6 +176,10 @@
     <Content Include="sdkmenuicon.png" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\..\Data\TrackInfo.json">
+      <LogicalName>benofficial2.Plugin.TrackInfo.json</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>

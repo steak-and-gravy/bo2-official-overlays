@@ -133,6 +133,20 @@ This overlay shows the fuel consumption, indicates when to pit and calculates ho
   <img src="Images/Screenshots/FuelCalc-Box.png" width="400"/>
 </p>
 
+## Predictive pit strategy
+
+Add **Pit Rejoin Relative** and **Pit Strategy** in SimHub's overlay layout editor. Both use the same forecast for your local car during green-flag racing.
+
+- **Pit Rejoin Relative** shows the next reachable stop, projected traffic at the merge, and estimated overall and class positions. Cars on other laps and in other classes can be your closest traffic.
+- **Pit Strategy** compares the next five pit entries by default. It uses the Fuel Calculator's consumption, reserve and tank capacity, and highlights a fuel-feasible lap when the traffic forecast has enough confidence.
+- **Track Map** displays an amber ring for the next predicted merge during the fuel window when the local SimHub map record has usable coordinates. Its current car dots represent live positions.
+
+The plugin learns time loss from complete stops by cars in your class, then prefers observations from your own car once it has enough samples. It saves estimates by layout and class or car model. **Use manual pit loss** in **Predictive Pit Strategy** allows you to enter the extra seconds a stop costs. A field estimate includes the service other drivers took. A splash and a full stop with tires can result in different losses.
+
+Start with a clean lap to build track timing. Once there is sufficient timing and pit-loss evidence, the forecast assumes the cars currently on track keep circulating at their estimated pace. Forecast confidence falls with limited coverage, uncertain service duration, incomplete traffic data, or longer forecasts. **Log predicted and observed pit rejoins** records comparisons in the SimHub log when your stop can be measured.
+
+For layouts where the pit-road flag changes well before the actual merge, the optional `MergeOverrides` dictionary in the plugin's `PitRejoinSettings` accepts a SimHub track ID and a merge fraction from 0 to 1. The override is used for both the forecast and the map. If installing manually, copy the rebuilt plugin DLL and the two new dashboard folders, and update the existing Track Map dashboard to get the marker.
+
 ## Track Map
 
 This overlay shows car positions on a map. Supports multi-class colors.

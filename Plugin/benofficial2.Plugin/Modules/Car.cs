@@ -523,7 +523,7 @@ namespace benofficial2.Plugin
             if (driver.CarClassId != CarClassId)
             {
                 // Try to get the tire compound type from the CarInfo JSON.
-                JToken car = _carInfo?.Json[driver.CarId];
+                JToken car = _carInfo.Json?[driver.CarId];
                 if (car != null)
                 {
                     string tireCompoundType = car["tireCompoundTypes"]?[driver.TireCompoundIdx]?.Value<string>();

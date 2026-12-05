@@ -105,44 +105,34 @@ namespace benofficial2.Plugin
             }
         }
 
-        public async Task SaveAsync(string trackId, PersistentTrackData toSave)
+        public Task SaveAsync(string trackId, PersistentTrackData toSave)
         {
             if (string.IsNullOrEmpty(trackId))
-                return;
+                return Task.CompletedTask;
 
+            lock (_dataLock)
+            {
+                _data[trackId] = toSave;
+                string snapshot = JsonConvert.SerializeObject(_data, Formatting.Indented);
+                _lastSaveTask = _lastSaveTask.ContinueWith(_ => WriteSnapshot(snapshot), TaskScheduler.Default);
+                return _lastSaveTask;
+            }
+        }
+
+        private void WriteSnapshot(string snapshot)
+        {
+            string temporary = _filePath + ".tmp";
             try
             {
-                lock (_dataLock)
-                {
-                    _data[trackId] = toSave;
-                }
-
-                // Create a shallow copy to pass to persistence to avoid locking during IO
-                Dictionary<string, PersistentTrackData> copy;
-                lock (_dataLock)
-                {
-                    copy = new Dictionary<string, PersistentTrackData>(_data);
-                }
-
-                _lastSaveTask = Task.Run(async () =>
-                {
-                    if (copy == null) return;
-
-                    try
-                    {
-                        var json = JsonConvert.SerializeObject(copy, Formatting.Indented);
-                        await Task.Run(() => File.WriteAllText(_filePath, json)).ConfigureAwait(false);
-                    }
-                    catch (Exception ex)
-                    {
-                        SimHub.Logging.Current.Error($"Failed to save track data to {_filePath}: {ex.Message}");
-                    }
-                });
-                await _lastSaveTask.ConfigureAwait(false);
+                File.WriteAllText(temporary, snapshot);
+                if (File.Exists(_filePath))
+                    File.Replace(temporary, _filePath, null);
+                else
+                    File.Move(temporary, _filePath);
             }
             catch (Exception ex)
             {
-                SimHub.Logging.Current.Error($"Error saving track data: {ex.Message}");
+                SimHub.Logging.Current.Error($"Failed to save track data to {_filePath}: {ex.Message}");
             }
         }
 

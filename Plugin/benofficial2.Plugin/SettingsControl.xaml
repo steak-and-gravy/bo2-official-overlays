@@ -541,6 +541,28 @@
                     </StackPanel>
                 </styles:SHSection>
 
+                <styles:SHSection Title="PREDICTIVE PIT STRATEGY" ShowSeparator="True">
+                    <StackPanel HorizontalAlignment="Left">
+                        <styles:SHToggleCheckbox HorizontalAlignment="Left" Margin="0,0,4,8"
+                            IsChecked="{Binding Plugin.Modules[PitRejoinModule].Settings.Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                            Enable pit rejoin predictions
+                        </styles:SHToggleCheckbox>
+                        <styles:SHToggleCheckbox HorizontalAlignment="Left" Margin="0,0,4,8"
+                            IsChecked="{Binding Plugin.Modules[PitRejoinModule].Settings.UseManualPitLoss, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                            Use manual pit loss
+                        </styles:SHToggleCheckbox>
+                        <Label Content="Extra pit time compared with staying on track (seconds)" />
+                        <TextBox Width="113" HorizontalAlignment="Left"
+                            Text="{Binding Plugin.Modules[PitRejoinModule].Settings.ManualPitLossSeconds.ValueString, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <ui:TitledSlider Width="400" Title="Pit laps to forecast" Minimum="1" Maximum="8"
+                            Value="{Binding Plugin.Modules[PitRejoinModule].Settings.ForecastLaps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <styles:SHToggleCheckbox HorizontalAlignment="Left" Margin="0,8,4,8"
+                            IsChecked="{Binding Plugin.Modules[PitRejoinModule].Settings.LogObservedRejoins, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                            Log predicted and observed pit rejoins
+                        </styles:SHToggleCheckbox>
+                    </StackPanel>
+                </styles:SHSection>
+
                 <styles:SHSection Title="TRACK MAP OVERLAY OPTIONS" ShowSeparator="True">
                     <StackPanel HorizontalAlignment="Left">
                         <styles:SHToggleCheckbox 

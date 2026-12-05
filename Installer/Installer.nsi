@@ -206,6 +206,16 @@ Section "Pitlane Helper" SEC_FOLDER24
   File /r "..\Overlays\benofficial2 - iRacing Pitlane Helper\*.*"
 SectionEnd
 
+Section "Pit Rejoin Relative" SEC_FOLDER25
+  SetOutPath "$INSTDIR\DashTemplates\benofficial2 - iRacing Pit Rejoin Relative"
+  File /r "..\Overlays\benofficial2 - iRacing Pit Rejoin Relative\*.*"
+SectionEnd
+
+Section "Pit Strategy" SEC_FOLDER26
+  SetOutPath "$INSTDIR\DashTemplates\benofficial2 - iRacing Pit Strategy"
+  File /r "..\Overlays\benofficial2 - iRacing Pit Strategy\*.*"
+SectionEnd
+
 Section "Plugin" SEC_PLUGIN
   SectionIn RO
   WriteUninstaller "$INSTDIR\bo2-official-overlays-uninstall.exe"
@@ -257,6 +267,8 @@ SectionEnd
   !insertmacro MUI_DESCRIPTION_TEXT ${SEC_FOLDER22} "Install iRacing Track Time overlay"
   !insertmacro MUI_DESCRIPTION_TEXT ${SEC_FOLDER23} "Install ABS overlay"
   !insertmacro MUI_DESCRIPTION_TEXT ${SEC_FOLDER24} "Install iRacing Pitlane Helper overlay"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_FOLDER25} "Install iRacing Pit Rejoin Relative overlay"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_FOLDER26} "Install iRacing Pit Strategy overlay"
   !insertmacro MUI_DESCRIPTION_TEXT ${SEC_PLUGIN} "Install necessary files such as the plugin, license and uninstaller"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
@@ -286,6 +298,8 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\DashTemplates\benofficial2 - iRacing Track Time"
   RMDir /r "$INSTDIR\DashTemplates\benofficial2 - iRacing ABS"
   RMDir /r "$INSTDIR\DashTemplates\benofficial2 - iRacing Pitlane Helper"
+  RMDir /r "$INSTDIR\DashTemplates\benofficial2 - iRacing Pit Rejoin Relative"
+  RMDir /r "$INSTDIR\DashTemplates\benofficial2 - iRacing Pit Strategy"
   RMDir /r "$INSTDIR\ImageLibrary\benofficial2"
       
   ; Remove the uninstaller itself

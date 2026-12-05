@@ -41,6 +41,9 @@ namespace benofficial2.Plugin
         {
             public double PosPct; // exact track position percentage used when storing this bucket
             public double EstTime; // cached estTime
+            public double OnTrackPosition;
+            public double OnTrackPhase;
+            public double ObservedAt;
         }
 
         private readonly Dictionary<string, BucketEntry[]> _cache = new Dictionary<string, BucketEntry[]>();
@@ -80,14 +83,23 @@ namespace benofficial2.Plugin
             {
                 arr[i].PosPct = double.NaN;
                 arr[i].EstTime = double.NaN;
+                arr[i].OnTrackPosition = double.NaN;
             }
 
             _cache[carId] = arr;
         }
 
-        public void AddEstTime(string carId, double trackPosPct, double estTime, double estLapTime)
+        internal void ClearTimingSamples()
         {
-            if (!IsInitialized)
+            foreach (var buckets in _cache.Values)
+                for (int i = 0; i < buckets.Length; i++)
+                    buckets[i].OnTrackPosition = double.NaN;
+        }
+
+        public void AddEstTime(string carId, double trackPosPct, double estTime, double estLapTime,
+            bool onTrack = false, double observedAt = 0)
+        {
+            if (!IsInitialized || !PitPredictionMath.IsFinite(trackPosPct))
                 return;
 
             // Fast path: get or create bucket array for this car.
@@ -116,6 +128,43 @@ namespace benofficial2.Plugin
 
             // Store latest estLapTime for this car (overwrite previous)
             _estLapTime[carId] = estLapTime;
+            if (onTrack && estLapTime > 0 && estTime > 0 && estTime < estLapTime && pct > 0 && pct < 1)
+            {
+                arr[idx].OnTrackPosition = pct;
+                arr[idx].OnTrackPhase = estTime / estLapTime;
+                arr[idx].ObservedAt = observedAt;
+            }
+        }
+
+        internal TrackTimingProfile CreateTimingProfile(string carId, double now = 0)
+        {
+            if (!_cache.TryGetValue(carId, out var buckets) ||
+                !_estLapTime.TryGetValue(carId, out double referenceLap) || referenceLap <= 0)
+                return null;
+
+            // A prediction needs a complete, strictly increasing distance-to-time curve.
+            // Sparse or out-of-order samples remain usable by the legacy Relative lookup.
+            var distances = new List<double>(buckets.Length + 2) { 0 };
+            var phases = new List<double>(buckets.Length + 2) { 0 };
+            double maxGap = Math.Max(0.08, 3.0 / buckets.Length);
+            double oldestSample = now - Math.Max(60, 2.5 * referenceLap);
+            foreach (var bucket in buckets)
+            {
+                if (double.IsNaN(bucket.OnTrackPosition) || bucket.ObservedAt < oldestSample ||
+                    bucket.ObservedAt > now || bucket.OnTrackPhase <= phases[phases.Count - 1])
+                    continue;
+                if (bucket.OnTrackPosition - distances[distances.Count - 1] > maxGap)
+                    return null;
+
+                distances.Add(bucket.OnTrackPosition);
+                phases.Add(bucket.OnTrackPhase);
+            }
+            if (distances.Count < 6 || 1 - distances[distances.Count - 1] > maxGap)
+                return null;
+
+            distances.Add(1);
+            phases.Add(1);
+            return new TrackTimingProfile(distances.ToArray(), phases.ToArray());
         }
 
         public double GetEstTime(string carId, double trackPosPct)

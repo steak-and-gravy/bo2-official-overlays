@@ -20,10 +20,8 @@ using GameReaderCommon;
 using Newtonsoft.Json.Linq;
 using SimHub.Plugins;
 using System;
-using System.Diagnostics;
-using System.Net.Http;
-using System.Runtime;
-using System.Threading.Tasks;
+using System.Globalization;
+using System.IO;
 
 namespace benofficial2.Plugin
 {
@@ -31,6 +29,8 @@ namespace benofficial2.Plugin
     {
         private RemoteJsonFile _trackInfo = new RemoteJsonFile("https://raw.githubusercontent.com/fixfactory/bo2-official-overlays/main/Data/TrackInfo.json");
         private string _lastTrackId = string.Empty;
+        private JObject _bundledTrackInfo;
+        private JObject _lastRemoteTrackInfo;
 
         // Persistence
         private TrackDataPersistence _trackDataPersistence = new TrackDataPersistence();
@@ -48,6 +48,20 @@ namespace benofficial2.Plugin
 
         public override void Init(PluginManager pluginManager, benofficial2 plugin)
         {
+            using (var stream = typeof(TrackModule).Assembly.GetManifestResourceStream("benofficial2.Plugin.TrackInfo.json"))
+            {
+                if (stream == null)
+                {
+                    _bundledTrackInfo = new JObject();
+                    SimHub.Logging.Current.Error("The bundled track catalog is missing.");
+                }
+                else
+                {
+                    using (var reader = new StreamReader(stream))
+                        _bundledTrackInfo = JObject.Parse(reader.ReadToEnd());
+                }
+            }
+
             _trackInfo.LoadAsync();
             _ = _trackDataPersistence.LoadAsync();
 
@@ -59,7 +73,7 @@ namespace benofficial2.Plugin
 
         public override void DataUpdate(PluginManager pluginManager, benofficial2 plugin, ref GameData data)
         {
-            if (_trackInfo.Json == null || !_trackDataPersistence.IsLoaded()) 
+            if (!_trackDataPersistence.IsLoaded())
                 return;
 
             if (_trackDataChanged && !string.IsNullOrEmpty(_lastTrackId))
@@ -68,12 +82,16 @@ namespace benofficial2.Plugin
                 _trackDataChanged = false;
             }
 
-            if (data.NewData.TrackId == _lastTrackId) 
+            JObject remote = _trackInfo.Json;
+            string trackId = data.NewData.TrackId ?? string.Empty;
+            if (trackId == _lastTrackId && ReferenceEquals(remote, _lastRemoteTrackInfo) &&
+                (trackId.Length == 0 || TrackLength > 0))
                 return;
 
-            _lastTrackId = data.NewData.TrackId;
+            _lastTrackId = trackId;
+            _lastRemoteTrackInfo = remote;
 
-            if (data.NewData.TrackId.Length == 0)
+            if (trackId.Length == 0)
             {
                 _trackData = new PersistentTrackData();
                 PushToPassCooldown = 0;
@@ -86,30 +104,31 @@ namespace benofficial2.Plugin
                 return;
             }
 
-            JToken track = _trackInfo.Json[data.NewData.TrackId];
-            _trackData = _trackDataPersistence.GetData(data.NewData.TrackId);
+            JToken track = remote?[trackId];
+            JToken bundled = _bundledTrackInfo[trackId];
+            _trackData = _trackDataPersistence.GetData(trackId);
 
             if (data.NewData.CarId == "superformulasf23 toyota" || data.NewData.CarId == "superformulasf23 honda")
             {
-                PushToPassCooldown = track?["pushToPassCooldown_SF23"]?.Value<int>() ?? 100;
+                PushToPassCooldown = track?["pushToPassCooldown_SF23"]?.Value<int>() ?? bundled?["pushToPassCooldown_SF23"]?.Value<int>() ?? 100;
             }
             else
             {
                 PushToPassCooldown = 0;
             }
 
-            QualStartTrackPct = track?["qualStartTrackPct"]?.Value<float>() ?? 0.0f;
-            RaceStartTrackPct = track?["raceStartTrackPct"]?.Value<float>() ?? 0.0f;
+            QualStartTrackPct = track?["qualStartTrackPct"]?.Value<float>() ?? bundled?["qualStartTrackPct"]?.Value<float>() ?? 0.0f;
+            RaceStartTrackPct = track?["raceStartTrackPct"]?.Value<float>() ?? bundled?["raceStartTrackPct"]?.Value<float>() ?? 0.0f;
 
-            PitlaneEntryTrackPct = track?["pitlaneEntryTrackPct"]?.Value<float>() ?? _trackData.PitlaneEntryTrackPct;
-            PitlaneExitTrackPct = track?["pitlaneExitTrackPct"]?.Value<float>() ?? _trackData.PitlaneExitTrackPct;
+            PitlaneEntryTrackPct = track?["pitlaneEntryTrackPct"]?.Value<float>() ?? bundled?["pitlaneEntryTrackPct"]?.Value<float>() ?? _trackData.PitlaneEntryTrackPct;
+            PitlaneExitTrackPct = track?["pitlaneExitTrackPct"]?.Value<float>() ?? bundled?["pitlaneExitTrackPct"]?.Value<float>() ?? _trackData.PitlaneExitTrackPct;
 
             RawDataHelper.TryGetSessionData<string>(ref data, out string trackType, "WeekendInfo", "TrackType");
             TrackType = trackType;
 
             RawDataHelper.TryGetSessionData<string>(ref data, out string trackLengthStr, "WeekendInfo", "TrackLength");
-            string[] parts = trackLengthStr.Split(' '); // e.g. "3.426 km"
-            if (double.TryParse(parts[0], out double value))
+            string length = trackLengthStr?.Split(' ')[0]; // e.g. "3.426 km"
+            if (double.TryParse(length, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
                 TrackLength = value;
             else
                 TrackLength = 0.0;
@@ -117,13 +136,15 @@ namespace benofficial2.Plugin
 
         public override void End(PluginManager pluginManager, benofficial2 plugin)
         {
+            if (_trackDataChanged && !string.IsNullOrEmpty(_lastTrackId))
+                _ = _trackDataPersistence.SaveAsync(_lastTrackId, _trackData);
             // Wait for any pending save to complete to avoid losing data on shutdown
             _trackDataPersistence?.WaitForPendingSave();
         }
 
         public void SetMeasuredPitlaneExitTrackPct(float value)
         {
-            if (value < 0.0f || value > 1.0f || _trackData.PitlaneExitTrackPct >= 0.0f)
+            if (float.IsNaN(value) || value < 0.0f || value > 1.0f || _trackData.PitlaneExitTrackPct >= 0.0f)
                 return;
 
             _trackData.PitlaneExitTrackPct = value;
@@ -135,7 +156,7 @@ namespace benofficial2.Plugin
 
         public void SetMeasuredPitlaneEntryTrackPct(float value)
         {
-            if (value < 0.0f || value > 1.0f || _trackData.PitlaneEntryTrackPct >= 0.0f)
+            if (float.IsNaN(value) || value < 0.0f || value > 1.0f || _trackData.PitlaneEntryTrackPct >= 0.0f)
                 return; 
 
             _trackData.PitlaneEntryTrackPct = value;

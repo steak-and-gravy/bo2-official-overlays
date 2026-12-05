@@ -127,6 +127,8 @@ namespace benofficial2.Plugin
         public bool IsPlayer { get; set; } = false;
         public bool IsConnected { get; set; } = false;
         public bool IsMovingForward { get; set; } = false;
+        public bool HasTrackTelemetry { get; internal set; }
+        public TrackLoc TrackSurface { get; internal set; } = TrackLoc.NotInWorld;
         public bool IsPaceCar { get; set; } = false;
         public bool IsSpectator { get; set; } = false;
         public int Lap { get; set; } = 0;
@@ -1007,10 +1009,14 @@ namespace benofficial2.Plugin
                     continue;
 
                 RawDataHelper.TryGetTelemetryData<double>(ref data, out double estTime, "CarIdxEstTime", driver.CarIdx);
-                RawDataHelper.TryGetTelemetryData<int>(ref data, out int lap, "CarIdxLap", driver.CarIdx);
-                RawDataHelper.TryGetTelemetryData<double>(ref data, out double lapDistPct, "CarIdxLapDistPct", driver.CarIdx);
-                RawDataHelper.TryGetTelemetryData<bool>(ref data, out bool onPitRoad, "CarIdxOnPitRoad", driver.CarIdx);
-                RawDataHelper.TryGetTelemetryData<int>(ref data, out int trackSurface, "CarIdxTrackSurface", driver.CarIdx);
+                bool hasLap = RawDataHelper.TryGetTelemetryData<int>(ref data, out int lap, "CarIdxLap", driver.CarIdx);
+                bool hasDistance = RawDataHelper.TryGetTelemetryData<double>(ref data, out double lapDistPct, "CarIdxLapDistPct", driver.CarIdx);
+                bool hasPitRoad = RawDataHelper.TryGetTelemetryData<bool>(ref data, out bool onPitRoad, "CarIdxOnPitRoad", driver.CarIdx);
+                bool hasSurface = RawDataHelper.TryGetTelemetryData<int>(ref data, out int trackSurface, "CarIdxTrackSurface", driver.CarIdx);
+
+                driver.HasTrackTelemetry = hasLap && hasDistance && hasPitRoad && hasSurface &&
+                    lap > 0 && lapDistPct >= 0 && lapDistPct <= 1;
+                driver.TrackSurface = hasSurface ? (TrackLoc)trackSurface : TrackLoc.NotInWorld;
 
                 driver.EstTime = estTime;
 
